@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Racing Analyst</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --green: #2d6a2d;
+    --green-light: #4caf50;
+    --gold: #c9a84c;
+    --gold-light: #e8c97e;
+    --dark: #0e0f0b;
+    --dark3: #1e2019;
+    --muted: #7a7d6e;
+    --text: #d8d4c8;
+  }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,0.015) 39px, rgba(255,255,255,0.015) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,255,255,0.015) 39px, rgba(255,255,255,0.015) 40px);
+  }
+
+  header {
+    border-bottom: 1px solid rgba(201,168,76,0.3);
+    padding: 18px 28px;
+    display: flex; align-items: center; gap: 16px;
+    background: linear-gradient(180deg, rgba(45,106,45,0.15) 0%, transparent 100%);
+    flex-wrap: wrap;
+  }
+
+  .logo-mark {
+    width: 44px; height: 44px;
+    border: 2px solid var(--gold); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+
+  .header-text h1 { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--gold-light); letter-spacing: 0.05em; }
+  .header-text p { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; font-family: 'IBM Plex Mono', monospace; }
+
+  .key-bar { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .search-badge {
+    background: rgba(76,175,80,0.15);
+    border: 1px solid rgba(76,175,80,0.35);
+    border-radius: 12px; padding: 4px 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem; color: var(--green-light);
+    letter-spacing: 0.08em; white-space: nowrap;
+  }
+
+  .key-input {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(201,168,76,0.25);
+    border-radius: 4px; padding: 7px 12px;
+    color: var(--text); font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem; width: 260px; letter-spacing: 0.05em;
+  }
+  .key-input::placeholder { color: var(--muted); }
+  .key-input:focus { outline: none; border-color: var(--gold); }
+
+  .save-key-btn {
+    background: rgba(201,168,76,0.15);
+    border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 4px; padding: 7px 12px;
+    color: var(--gold-light); font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem; cursor: pointer; letter-spacing: 0.06em;
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .save-key-btn:hover { background: rgba(201,168,76,0.28); }
+
+  .key-status { font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; color: var(--muted); white-space: nowrap; }
+  .key-status.ok  { color: var(--green-light); }
+  .key-status.err { color: #ef9a9a; }
+
+  .main { flex: 1; display: flex; flex-direction: column; max-width: 900px; width: 100%; margin: 0 auto; padding: 28px 24px 20px; }
+
+  .chat-window {
+    flex: 1; min-height: 400px; max-height: 520px;
+    overflow-y: auto; display: flex; flex-direction: column;
+    gap: 20px; padding-right: 6px; margin-bottom: 22px;
+  }
+  .chat-window::-webkit-scrollbar { width: 4px; }
+  .chat-window::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.3); border-radius: 2px; }
+
+  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; opacity: 0.6; padding: 60px 0; text-align: center; }
+  .empty-state .big-icon { font-size: 3.5rem; }
+  .empty-state p { font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); line-height: 1.8; }
+
+  .suggestion-pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; }
+  .pill { background: rgba(45,106,45,0.2); border: 1px solid rgba(76,175,80,0.3); border-radius: 20px; padding: 6px 14px; font-size: 0.72rem; color: var(--green-light); cursor: pointer; transition: all 0.2s; font-family: 'IBM Plex Mono', monospace; letter-spacing: 0.04em; }
+  .pill:hover { background: rgba(45,106,45,0.4); border-color: var(--green-light); }
+
+  .bubble { display: flex; flex-direction: column; gap: 6px; animation: fadeUp 0.3s ease; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  .bubble-label { font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); padding: 0 4px; }
+  .bubble.user .bubble-label { color: var(--gold); text-align: right; }
+
+  .bubble-body { background: var(--dark3); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 14px 18px; font-size: 0.9rem; line-height: 1.75; }
+  .bubble.user .bubble-body { background: rgba(45,106,45,0.18); border-color: rgba(76,175,80,0.2); text-align: right; margin-left: 80px; }
+  .bubble.assistant .bubble-body { border-left: 3px solid var(--gold); margin-right: 20px; }
+  .bubble.error .bubble-body { border-left: 3px solid #e57373; color: #ef9a9a; font-family: 'IBM Plex Mono', monospace; font-size: 0.82rem; }
+
+  .thinking { display: flex; align-items: center; gap: 8px; padding: 10px 4px; font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--muted); letter-spacing: 0.08em; }
+  .dots span { animation: blink 1.2s infinite; display: inline-block; }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100% { opacity:0.2; } 40% { opacity:1; } }
+
+  .input-area { border-top: 1px solid rgba(201,168,76,0.2); padding-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .input-row { display: flex; gap: 10px; align-items: flex-end; }
+
+  textarea { flex: 1; background: var(--dark3); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 13px 15px; color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: 0.92rem; line-height: 1.5; resize: none; min-height: 54px; max-height: 150px; transition: border-color 0.2s; }
+  textarea::placeholder { color: var(--muted); }
+  textarea:focus { outline: none; border-color: rgba(201,168,76,0.5); }
+
+  .send-btn { background: var(--green); border: none; border-radius: 6px; width: 52px; height: 52px; cursor: pointer; color: #fff; font-size: 1.3rem; transition: all 0.2s; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .send-btn:hover:not(:disabled) { background: var(--green-light); transform: scale(1.04); }
+  .send-btn:disabled { background: var(--dark3); color: var(--muted); cursor: not-allowed; }
+
+  .controls-row { display: flex; justify-content: space-between; align-items: center; }
+  .clear-btn { background: none; border: none; color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; cursor: pointer; letter-spacing: 0.08em; text-transform: uppercase; transition: color 0.2s; }
+  .clear-btn:hover { color: var(--gold); }
+  .char-info { font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; color: var(--muted); }
+  .divider-gold { width: 48px; height: 2px; background: linear-gradient(90deg, var(--gold), transparent); margin: 4px auto; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">🏇</div>
+  <div class="header-text">
+    <h1>The Racing Analyst</h1>
+    <p>AI-Powered Form &amp; Betting Intelligence</p>
+  </div>
+  <div class="key-bar">
+    <span class="search-badge">🔍 Live Web Search ON</span>
+    <input class="key-input" type="password" id="apiKey" placeholder="Paste your OpenAI key (sk-proj-...)" />
+    <button class="save-key-btn" onclick="saveKey()">Save key</button>
+    <span class="key-status" id="keyStatus">No key set</span>
+  </div>
+</header>
+
+<div class="main">
+  <div class="chat-window" id="chatWindow">
+    <div class="empty-state" id="emptyState">
+      <div class="big-icon">🏆</div>
+      <div class="divider-gold"></div>
+      <p>Live web search enabled — ask about today's races,<br>runners, going, form &amp; results in real time</p>
+      <div class="suggestion-pills">
+        <span class="pill" onclick="usePrompt('What are todays runners and riders at Cheltenham?')">Today at Cheltenham</span>
+        <span class="pill" onclick="usePrompt('What is the going at Sandown today?')">Going conditions</span>
+        <span class="pill" onclick="usePrompt('Explain each-way betting and when it offers real value')">Each-way value</span>
+        <span class="pill" onclick="usePrompt('How does draw bias affect Flat racing results?')">Draw bias</span>
+        <span class="pill" onclick="usePrompt('How do I calculate a yankee bet?')">Yankee bets</span>
+        <span class="pill" onclick="usePrompt('What is a tissue price and how do bookmakers set markets?')">Tissue pricing</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <div class="input-row">
+      <textarea id="userInput" placeholder="Ask about today's races, runners, going, form… (Enter to send, Shift+Enter for new line)" rows="2"
+        onkeydown="handleKey(event)" oninput="updateCount()"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send">➤</button>
+    </div>
+    <div class="controls-row">
+      <button class="clear-btn" onclick="clearChat()">✕ Clear conversation</button>
+      <span class="char-info" id="charCount">0 chars · 0 messages</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const today = new Date().toDateString();
+
+const SYSTEM_PROMPT = `You are a specialist horse racing analyst and betting calculator. Today's date is ${today}.
+
+You have live web search capability built in. You MUST search the web for any question involving:
+- today's race cards, runners, riders, results, or going
+- upcoming race entries or ante-post markets
+- recent trainer or jockey form and statistics
+- any information that could have changed since your training
+
+You combine precise numerical accuracy, structured race analysis, and strict separation of fact and opinion.
+
+Rules:
+- Always use your web search to find live data before answering — never say you cannot access it.
+- Never invent odds, runners, results, or bookmaker rules.
+- Separate fact from opinion clearly.
+- Consider race type, class, trip, going, course, pace, draw, form, trainer, jockey, handicap mark, and value.
+- State when no bet is the best bet.
+- Be calm, sharp, direct, and numerically careful.`;
+
+let messages = [];
+let isLoading = false;
+
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('openai_key');
+  if (saved) { document.getElementById('apiKey').value = saved; updateKeyStatus(saved); }
+});
+
+function saveKey() {
+  const key = document.getElementById('apiKey').value.trim();
+  if (key.startsWith('sk-') && key.length > 20) {
+    localStorage.setItem('openai_key', key);
+    updateKeyStatus(key);
+  } else {
+    setStatus('Invalid key format', 'err');
+  }
+}
+
+function updateKeyStatus(key) {
+  const ok = key && key.startsWith('sk-') && key.length > 20;
+  setStatus(ok ? '✓ Key ready' : 'No key set', ok ? 'ok' : '');
+}
+
+function setStatus(text, cls) {
+  const el = document.getElementById('keyStatus');
+  el.textContent = text;
+  el.className = 'key-status' + (cls ? ' ' + cls : '');
+}
+
+function getKey() {
+  return document.getElementById('apiKey').value.trim() || localStorage.getItem('openai_key') || '';
+}
+
+function updateCount() {
+  const val = document.getElementById('userInput').value;
+  document.getElementById('charCount').textContent = `${val.length} chars · ${messages.length} messages`;
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function usePrompt(text) {
+  document.getElementById('userInput').value = text;
+  updateCount(); sendMessage();
+}
+
+function emptyHTML() {
+  return `<div class="empty-state" id="emptyState">
+    <div class="big-icon">🏆</div>
+    <div class="divider-gold"></div>
+    <p>Live web search enabled — ask about today's races,<br>runners, going, form &amp; results in real time</p>
+    <div class="suggestion-pills">
+      <span class="pill" onclick="usePrompt('What are todays runners and riders at Cheltenham?')">Today at Cheltenham</span>
+      <span class="pill" onclick="usePrompt('What is the going at Sandown today?')">Going conditions</span>
+      <span class="pill" onclick="usePrompt('Explain each-way betting and when it offers real value')">Each-way value</span>
+      <span class="pill" onclick="usePrompt('How does draw bias affect Flat racing results?')">Draw bias</span>
+      <span class="pill" onclick="usePrompt('How do I calculate a yankee bet?')">Yankee bets</span>
+      <span class="pill" onclick="usePrompt('What is a tissue price and how do bookmakers set markets?')">Tissue pricing</span>
+    </div>
+  </div>`;
+}
+
+function clearChat() {
+  messages = [];
+  document.getElementById('chatWindow').innerHTML = emptyHTML();
+  updateCount();
+}
+
+function hideEmpty() {
+  const e = document.getElementById('emptyState');
+  if (e) e.remove();
+}
+
+function formatText(text) {
+  let s = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  s = s.replace(/### (.*?)(\n|$)/g, '<div style="font-family:\'Playfair Display\',serif;color:var(--gold-light);font-size:1rem;margin:12px 0 4px;font-weight:700">$1</div>');
+  s = s.replace(/## (.*?)(\n|$)/g,  '<div style="font-family:\'Playfair Display\',serif;color:var(--gold-light);font-size:1.05rem;margin:14px 0 6px;font-weight:700">$1</div>');
+  s = s.replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--gold-light);font-weight:500">$1</strong>');
+  s = s.replace(/\*(.*?)\*/g, '<em>$1</em>');
+  s = s.replace(/\n/g, '<br>');
+  return s;
+}
+
+function appendBubble(role, text, isError) {
+  hideEmpty();
+  const win = document.getElementById('chatWindow');
+  const bubble = document.createElement('div');
+  bubble.className = `bubble ${isError ? 'error' : role}`;
+  bubble.innerHTML = `<div class="bubble-label">${role === 'user' ? 'You' : '🏇 The Analyst'}</div><div class="bubble-body">${isError ? text : formatText(text)}</div>`;
+  win.appendChild(bubble);
+  win.scrollTop = win.scrollHeight;
+}
+
+function showThinking(label) {
+  hideEmpty();
+  const win = document.getElementById('chatWindow');
+  const el = document.createElement('div');
+  el.className = 'thinking'; el.id = 'thinkingEl';
+  el.innerHTML = `<span>${label}</span><span class="dots"><span>.</span><span>.</span><span>.</span></span>`;
+  win.appendChild(el);
+  win.scrollTop = win.scrollHeight;
+}
+
+function hideThinking() {
+  const el = document.getElementById('thinkingEl');
+  if (el) el.remove();
+}
+
+async function sendMessage() {
+  if (isLoading) return;
+  const key = getKey();
+  if (!key || !key.startsWith('sk-')) {
+    alert('Please paste your OpenAI API key and click "Save key".');
+    return;
+  }
+
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  isLoading = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  appendBubble('user', text);
+  messages.push({ role: 'user', content: text });
+  updateCount();
+  showThinking('🔍 Searching live data');
+
+  try {
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${key}`
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o-search-preview',
+        web_search_options: {},
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          ...messages
+        ],
+        max_tokens: 1500
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+
+    const reply = data.choices?.[0]?.message?.content;
+    if (!reply) throw new Error('No response received — please try again.');
+
+    messages.push({ role: 'assistant', content: reply });
+    hideThinking();
+    appendBubble('assistant', reply);
+
+  } catch (err) {
+    hideThinking();
+    appendBubble('assistant', `Error: ${err.message}\n\nCheck your API key is valid and your account has credit.`, true);
+  }
+
+  isLoading = false;
+  document.getElementById('sendBtn').disabled = false;
+  updateCount();
+  input.focus();
+}
+</script>
+</body>
+</html>
